@@ -1,0 +1,116 @@
+import React, { createContext, useContext, useReducer } from 'react'
+import { INITIAL_SUBS } from '../data/subscriptions'
+
+// ─── Initial State ───────────────────────────────────────────────────────────
+const initialState = {
+  subscriptions: [...INITIAL_SUBS],
+  budget:        10000,
+  alertDays:     7,
+  yearlyView:    false,
+}
+
+// ─── Action Types ─────────────────────────────────────────────────────────────
+export const ACTIONS = {
+  ADD_SUB:       'ADD_SUB',
+  UPDATE_SUB:    'UPDATE_SUB',
+  DELETE_SUB:    'DELETE_SUB',
+  TOGGLE_PAUSE:  'TOGGLE_PAUSE',
+  SET_BUDGET:    'SET_BUDGET',
+  SET_ALERT_DAYS:'SET_ALERT_DAYS',
+  TOGGLE_YEARLY: 'TOGGLE_YEARLY',
+  RESET_DATA:    'RESET_DATA',
+}
+
+// ─── Reducer ──────────────────────────────────────────────────────────────────
+function appReducer(state, action) {
+  switch (action.type) {
+    case ACTIONS.ADD_SUB:
+      return {
+        ...state,
+        subscriptions: [...state.subscriptions, { ...action.payload, id: Date.now() }],
+      }
+    case ACTIONS.UPDATE_SUB:
+      return {
+        ...state,
+        subscriptions: state.subscriptions.map(s =>
+          s.id === action.payload.id ? { ...s, ...action.payload } : s
+        ),
+      }
+    case ACTIONS.DELETE_SUB:
+      return {
+        ...state,
+        subscriptions: state.subscriptions.filter(s => s.id !== action.payload),
+      }
+    case ACTIONS.TOGGLE_PAUSE:
+      return {
+        ...state,
+        subscriptions: state.subscriptions.map(s =>
+          s.id === action.payload
+            ? { ...s, status: s.status === 'paused' ? 'active' : 'paused' }
+            : s
+        ),
+      }
+    case ACTIONS.SET_BUDGET:
+      return { ...state, budget: action.payload }
+    case ACTIONS.SET_ALERT_DAYS:
+      return { ...state, alertDays: action.payload }
+    case ACTIONS.TOGGLE_YEARLY:
+      return { ...state, yearlyView: !state.yearlyView }
+    case ACTIONS.RESET_DATA:
+      return { ...initialState, subscriptions: [...INITIAL_SUBS] }
+    default:
+      return state
+  }
+}
+
+// ─── Context & Provider ───────────────────────────────────────────────────────
+const AppContext = createContext(null)
+
+export function AppProvider({ children }) {
+  const [state, dispatch] = useReducer(appReducer, initialState)
+
+  // ── Derived helpers ────────────────────────────────────────────────────────
+  const activeSubs    = state.subscriptions.filter(s => s.status !== 'paused')
+  const monthlyTotal  = activeSubs.reduce((sum, s) => sum + s.amount, 0)
+  const yearlyTotal   = activeSubs.reduce((sum, s) => sum + s.amount * 12, 0)
+  // ✅ FIX: displayTotal reacts to the yearlyView toggle
+  const displayTotal  = state.yearlyView ? yearlyTotal : monthlyTotal
+  const displayBudget = state.yearlyView ? state.budget * 12 : state.budget
+
+  const daysUntil = (dateStr) =>
+    Math.ceil((new Date(dateStr) - new Date()) / 86400000)
+
+  const renewingSoon = state.subscriptions
+    .filter(s => s.status !== 'paused' && daysUntil(s.renewDate) >= 0 && daysUntil(s.renewDate) <= state.alertDays)
+    .sort((a, b) => daysUntil(a.renewDate) - daysUntil(b.renewDate))
+
+  // ── Action creators ────────────────────────────────────────────────────────
+  const addSub      = (sub)    => dispatch({ type: ACTIONS.ADD_SUB,       payload: sub })
+  const updateSub   = (sub)    => dispatch({ type: ACTIONS.UPDATE_SUB,    payload: sub })
+  const deleteSub   = (id)     => dispatch({ type: ACTIONS.DELETE_SUB,    payload: id  })
+  const togglePause = (id)     => dispatch({ type: ACTIONS.TOGGLE_PAUSE,  payload: id  })
+  const setBudget   = (val)    => dispatch({ type: ACTIONS.SET_BUDGET,    payload: val })
+  const setAlertDays= (val)    => dispatch({ type: ACTIONS.SET_ALERT_DAYS,payload: val })
+  const toggleYearly= ()       => dispatch({ type: ACTIONS.TOGGLE_YEARLY })
+  const resetData   = ()       => dispatch({ type: ACTIONS.RESET_DATA })
+
+  return (
+    <AppContext.Provider value={{
+      ...state,
+      activeSubs, monthlyTotal, yearlyTotal, displayTotal, displayBudget,
+      renewingSoon, daysUntil,
+      addSub, updateSub, deleteSub,
+      togglePause, setBudget, setAlertDays,
+      toggleYearly, resetData,
+    }}>
+      {children}
+    </AppContext.Provider>
+  )
+}
+
+// ─── Hook ─────────────────────────────────────────────────────────────────────
+export function useApp() {
+  const ctx = useContext(AppContext)
+  if (!ctx) throw new Error('useApp must be used inside AppProvider')
+  return ctx
+}

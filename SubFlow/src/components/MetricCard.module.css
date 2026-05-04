@@ -1,0 +1,46 @@
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  position: relative;
+  overflow: hidden;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+}
+.purple::before { background: var(--accent); }
+.green::before  { background: var(--green); }
+.amber::before  { background: var(--amber); }
+.red::before    { background: var(--red); }
+
+.label {
+  font-size: 10px;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+.value {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+.sub {
+  font-size: 11px;
+  color: var(--text2);
+  margin-top: 4px;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  margin-top: 6px;
+}
+.up { background: rgba(62,207,142,0.12); color: var(--green); }
+.dn { background: rgba(240,96,96,0.12);  color: var(--red); }

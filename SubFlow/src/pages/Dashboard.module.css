@@ -1,0 +1,20 @@
+.metricsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.twoCol {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 18px;
+}
+
+@media (max-width: 1024px) {
+  .metricsGrid { grid-template-columns: repeat(2, 1fr); }
+  .twoCol      { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .metricsGrid { grid-template-columns: 1fr; }
+}
